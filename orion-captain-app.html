@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orion — Captain's Companion</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #0d1f35;
+    --navy-light: #162d47;
+    --navy-mid: #1e3a5f;
+    --teal: #00b4d8;
+    --teal-light: #48cae4;
+    --gold: #e9c46a;
+    --sand: #f4e9d3;
+    --white: #f8f9fa;
+    --muted: #8ba3bc;
+    --danger: #e63946;
+    --success: #2dc653;
+    --warn: #f4a261;
+    --text: #d4e5f7;
+    --text-dim: #7a99b8;
+    --border: rgba(0,180,216,0.15);
+    --card: rgba(22,45,71,0.8);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ocean background effect */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 10% 90%, rgba(0,100,180,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(0,180,216,0.12) 0%, transparent 60%),
+      linear-gradient(180deg, #0d1f35 0%, #0a1929 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Subtle wave lines */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 60px,
+      rgba(0,180,216,0.03) 60px,
+      rgba(0,180,216,0.03) 61px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 0 16px 100px; }
+
+  /* HEADER */
+  header {
+    padding: 28px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .logo-area { display: flex; align-items: center; gap: 14px; }
+  .boat-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--teal), var(--navy-mid));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 16px rgba(0,180,216,0.3);
+  }
+  .logo-text h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.5px;
+  }
+  .logo-text p { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 1px; }
+  .vessel-badge {
+    font-size: 11px;
+    background: rgba(0,180,216,0.1);
+    border: 1px solid rgba(0,180,216,0.3);
+    color: var(--teal-light);
+    padding: 5px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(13,31,53,0.8);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 1;
+    min-width: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { background: rgba(0,180,216,0.08); color: var(--teal-light); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(0,180,216,0.25), rgba(0,100,180,0.2));
+    color: var(--teal-light);
+    border: 1px solid rgba(0,180,216,0.3);
+    box-shadow: 0 2px 8px rgba(0,180,216,0.15);
+  }
+  .tab-icon { font-size: 15px; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--white);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* CHECKLIST */
+  .checklist-group {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+  }
+  .group-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    background: rgba(0,180,216,0.05);
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  .group-header:hover { background: rgba(0,180,216,0.1); }
+  .group-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--teal-light);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.5px;
+  }
+  .group-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .progress-text { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .progress-bar-wrap {
+    width: 70px; height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar { height: 100%; background: var(--teal); border-radius: 2px; transition: width 0.4s; }
+  .chevron { color: var(--muted); font-size: 12px; transition: transform 0.25s; }
+  .group-header.collapsed .chevron { transform: rotate(-90deg); }
+
+  .checklist-items { padding: 8px 0; }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .check-item:hover { background: rgba(0,180,216,0.05); }
+  .check-item.checked {
+    border-left-color: var(--success);
+  }
+  .check-item.safety-item { border-left-color: var(--danger); }
+  .check-item.safety-item.checked { border-left-color: var(--success); }
+
+  .check-box {
+    width: 20px; height: 20px;
+    min-width: 20px;
+    border: 2px solid rgba(0,180,216,0.4);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    transition: all 0.2s;
+    margin-top: 1px;
+  }
+  .check-item.checked .check-box {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .check-icon { color: white; font-size: 12px; display: none; }
+  .check-item.checked .check-icon { display: block; }
+
+  .check-label { font-size: 14px; color: var(--text); line-height: 1.4; }
+  .check-item.checked .check-label { color: var(--text-dim); text-decoration: line-through; }
+  .check-note { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .safety-tag {
+    font-size: 10px;
+    background: rgba(230,57,70,0.15);
+    border: 1px solid rgba(230,57,70,0.3);
+    color: #ff6b74;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .checklist-actions {
+    display: flex; gap: 10px; margin-bottom: 16px;
+  }
+  .action-btn {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    background: rgba(22,45,71,0.6);
+    color: var(--text-dim);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .action-btn:hover { background: rgba(0,180,216,0.1); color: var(--teal-light); border-color: rgba(0,180,216,0.3); }
+  .action-btn.primary {
+    background: rgba(0,180,216,0.15);
+    color: var(--teal-light);
+    border-color: rgba(0,180,216,0.35);
+  }
+
+  .completion-banner {
+    display: none;
+    padding: 14px 18px;
+    background: rgba(45,198,83,0.1);
+    border: 1px solid rgba(45,198,83,0.3);
+    border-radius: 10px;
+    color: #2dc653;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 16px;
+    align-items: center;
+    gap: 10px;
+  }
+  .completion-banner.show { display: flex; animation: fadeIn 0.3s ease; }
+
+  /* NOTES PANEL */
+  .notes-search {
+    position: relative;
+    margin-bottom: 16px;
+  }
+  .notes-search input {
+    width: 100%;
+    padding: 12px 18px 12px 42px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    backdrop-filter: blur(10px);
+  }
+  .notes-search input::placeholder { color: var(--text-dim); }
+  .notes-search input:focus { border-color: rgba(0,180,216,0.5); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+
+  .notes-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .cat-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cat-btn:hover, .cat-btn.active {
+    background: rgba(0,180,216,0.15);
+    color: var(--teal-light);
+    border-color: rgba(0,180,216,0.4);
+  }
+
+  .note-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    transition: border-color 0.2s;
+  }
+  .note-card:hover { border-color: rgba(0,180,216,0.3); }
+  .note-card-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+  .note-card-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .note-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+  .tag-safety { background: rgba(230,57,70,0.15); color: #ff6b74; border: 1px solid rgba(230,57,70,0.2); }
+  .tag-nav { background: rgba(0,180,216,0.12); color: var(--teal-light); border: 1px solid rgba(0,180,216,0.2); }
+  .tag-systems { background: rgba(233,196,106,0.12); color: var(--gold); border: 1px solid rgba(233,196,106,0.2); }
+  .tag-sailing { background: rgba(144,224,239,0.1); color: #90e0ef; border: 1px solid rgba(144,224,239,0.2); }
+  .tag-comfort { background: rgba(95,162,73,0.12); color: #7ec86a; border: 1px solid rgba(95,162,73,0.2); }
+
+  .note-card-body {
+    padding: 0 18px 16px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    display: none;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  .note-card-body.open { display: block; animation: fadeIn 0.2s ease; }
+  .note-card-body strong { color: var(--text); }
+  .note-card-body ul { margin: 8px 0 8px 16px; }
+  .note-card-body li { margin-bottom: 4px; }
+  .note-card-body .warn-box {
+    background: rgba(244,162,97,0.1);
+    border-left: 3px solid var(--warn);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 13px;
+    color: var(--warn);
+  }
+  .note-card-body .danger-box {
+    background: rgba(230,57,70,0.1);
+    border-left: 3px solid var(--danger);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 13px;
+    color: #ff6b74;
+  }
+  .note-card-body .tip-box {
+    background: rgba(0,180,216,0.08);
+    border-left: 3px solid var(--teal);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 13px;
+    color: var(--teal-light);
+  }
+
+  /* SPECS PANEL */
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .spec-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    backdrop-filter: blur(10px);
+  }
+  .spec-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .spec-value { font-size: 16px; font-weight: 600; color: var(--white); font-family: 'DM Mono', monospace; }
+  .spec-unit { font-size: 12px; color: var(--text-dim); margin-left: 3px; }
+
+  .emergency-contacts {
+    background: rgba(230,57,70,0.08);
+    border: 1px solid rgba(230,57,70,0.25);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .emergency-title { font-size: 12px; color: #ff6b74; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; font-weight: 600; }
+  .contact-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .contact-row:last-child { border-bottom: none; }
+  .contact-name { font-size: 13px; color: var(--text); }
+  .contact-num { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--gold); font-weight: 500; }
+
+  /* AI CHAT */
+  .chat-container {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    height: 500px;
+  }
+  .chat-header {
+    padding: 14px 18px;
+    background: rgba(0,180,216,0.06);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ai-dot {
+    width: 8px; height: 8px;
+    background: var(--success);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--success);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+  .chat-title { font-size: 14px; font-weight: 600; color: var(--white); }
+  .chat-subtitle { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--navy-mid) transparent;
+  }
+  .message { display: flex; gap: 10px; max-width: 85%; }
+  .message.user { align-self: flex-end; flex-direction: row-reverse; }
+  .message-avatar {
+    width: 30px; height: 30px;
+    min-width: 30px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    background: rgba(0,180,216,0.15);
+    border: 1px solid rgba(0,180,216,0.2);
+  }
+  .message.user .message-avatar {
+    background: rgba(233,196,106,0.15);
+    border-color: rgba(233,196,106,0.2);
+  }
+  .message-bubble {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .message.ai .message-bubble {
+    background: rgba(0,80,140,0.35);
+    border: 1px solid rgba(0,180,216,0.15);
+    color: var(--text);
+    border-radius: 4px 12px 12px 12px;
+  }
+  .message.user .message-bubble {
+    background: rgba(0,180,216,0.2);
+    border: 1px solid rgba(0,180,216,0.3);
+    color: var(--text);
+    border-radius: 12px 4px 12px 12px;
+  }
+  .message-bubble strong { color: var(--teal-light); }
+
+  .quick-questions {
+    padding: 10px 16px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid var(--border);
+    background: rgba(13,31,53,0.4);
+  }
+  .quick-q {
+    white-space: nowrap;
+    padding: 6px 12px;
+    background: rgba(0,180,216,0.08);
+    border: 1px solid rgba(0,180,216,0.2);
+    color: var(--teal-light);
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .quick-q:hover { background: rgba(0,180,216,0.18); }
+
+  .chat-input-row {
+    padding: 12px;
+    display: flex;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+    background: rgba(13,31,53,0.5);
+  }
+  .chat-input {
+    flex: 1;
+    padding: 10px 14px;
+    background: rgba(22,45,71,0.8);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    outline: none;
+    resize: none;
+    transition: border-color 0.2s;
+    height: 42px;
+  }
+  .chat-input:focus { border-color: rgba(0,180,216,0.5); }
+  .chat-input::placeholder { color: var(--text-dim); }
+  .send-btn {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--teal), #0077b6);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.2s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .typing-indicator { display: flex; align-items: center; gap: 4px; padding: 4px 2px; }
+  .dot { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; animation: bounce 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .specs-grid { grid-template-columns: 1fr 1fr; }
+    .tab-btn { font-size: 12px; padding: 9px 10px; min-width: 80px; }
+    .tab-btn span:not(.tab-icon) { display: none; }
+  }
+
+  .no-results { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="boat-icon">⛵</div>
+      <div class="logo-text">
+        <h1>Orion</h1>
+        <p>Captain's Companion</p>
+      </div>
+    </div>
+    <div class="vessel-badge">Jeanneau Sun Odyssey 490 · 2023</div>
+  </header>
+
+  <!-- NAV TABS -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="showTab('checklist')" id="tab-checklist">
+      <span class="tab-icon">✓</span> <span>Checklists</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('notes')" id="tab-notes">
+      <span class="tab-icon">📖</span> <span>Owner's Notes</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('specs')" id="tab-specs">
+      <span class="tab-icon">⚡</span> <span>Quick Ref</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('chat')" id="tab-chat">
+      <span class="tab-icon">💬</span> <span>Ask Orion AI</span>
+    </button>
+  </nav>
+
+  <!-- ===== CHECKLIST PANEL ===== -->
+  <div class="panel active" id="panel-checklist">
+
+    <!-- Checklist type selector -->
+    <div class="notes-categories" style="margin-bottom:16px;">
+      <button class="cat-btn active" onclick="selectChecklist(this,'pre')">⚓ Pre-Departure</button>
+      <button class="cat-btn" onclick="selectChecklist(this,'post')">🏁 Post-Charter Return</button>
+      <button class="cat-btn" onclick="selectChecklist(this,'anchor')">🪝 Anchoring</button>
+      <button class="cat-btn" onclick="selectChecklist(this,'emergency')">🚨 Emergency Ref</button>
+    </div>
+
+    <div class="checklist-actions">
+      <button class="action-btn primary" onclick="resetChecklist()">↺ Reset All</button>
+      <button class="action-btn" onclick="checkAll()">✓ Check All</button>
+      <span id="overall-progress" style="margin-left:auto;font-size:13px;color:var(--muted);align-self:center;"></span>
+    </div>
+
+    <div class="completion-banner" id="completion-banner">
+      🎉 All items complete — Orion is ready!
+    </div>
+
+    <div id="checklist-content"></div>
+  </div>
+
+  <!-- ===== NOTES PANEL ===== -->
+  <div class="panel" id="panel-notes">
+    <div class="notes-search">
+      <span class="search-icon">🔍</span>
+      <input type="text" placeholder="Search owner's notes…" oninput="searchNotes(this.value)" id="notes-search-input">
+    </div>
+    <div class="notes-categories" id="notes-cats">
+      <button class="cat-btn active" onclick="filterNotes(this,'all')">All</button>
+      <button class="cat-btn" onclick="filterNotes(this,'safety')">🔴 Safety</button>
+      <button class="cat-btn" onclick="filterNotes(this,'nav')">🔵 Navigation</button>
+      <button class="cat-btn" onclick="filterNotes(this,'systems')">🟡 Systems</button>
+      <button class="cat-btn" onclick="filterNotes(this,'sailing')">🔷 Sailing</button>
+      <button class="cat-btn" onclick="filterNotes(this,'comfort')">🟢 Comfort</button>
+    </div>
+    <div id="notes-content"></div>
+  </div>
+
+  <!-- ===== SPECS PANEL ===== -->
+  <div class="panel" id="panel-specs">
+    <p class="section-title">Vessel Specifications</p>
+    <div class="specs-grid">
+      <div class="spec-card"><div class="spec-label">Model</div><div class="spec-value" style="font-size:13px;font-family:'DM Sans'">Sun Odyssey 490</div></div>
+      <div class="spec-card"><div class="spec-label">Year</div><div class="spec-value">2023</div></div>
+      <div class="spec-card"><div class="spec-label">LOA w/ Bowsprit</div><div class="spec-value">48'6"<span class="spec-unit">/ 14.80m</span></div></div>
+      <div class="spec-card"><div class="spec-label">Hull Length</div><div class="spec-value">45'11"<span class="spec-unit">/ 14.00m</span></div></div>
+      <div class="spec-card"><div class="spec-label">Draft</div><div class="spec-value">7'4"<span class="spec-unit">/ 2.24m</span></div></div>
+      <div class="spec-card"><div class="spec-label">Beam</div><div class="spec-value">14'8"<span class="spec-unit">/ 4.49m</span></div></div>
+      <div class="spec-card"><div class="spec-label">Mast Height (WL)</div><div class="spec-value">65'4"<span class="spec-unit">/ 19.90m</span></div></div>
+      <div class="spec-card"><div class="spec-label">Displacement</div><div class="spec-value">24,890<span class="spec-unit">lbs</span></div></div>
+      <div class="spec-card"><div class="spec-label">Sail Area</div><div class="spec-value">1,186<span class="spec-unit">ft²</span></div></div>
+      <div class="spec-card"><div class="spec-label">Engine</div><div class="spec-value" style="font-size:12px;font-family:'DM Sans'">Yanmar 4JH80CR</div></div>
+      <div class="spec-card"><div class="spec-label">Fuel Tank</div><div class="spec-value">63<span class="spec-unit">gal / 240L</span></div></div>
+      <div class="spec-card"><div class="spec-label">Fuel Use</div><div class="spec-value">2.1<span class="spec-unit">GPH</span></div></div>
+      <div class="spec-card"><div class="spec-label">Cruise Speed</div><div class="spec-value">7<span class="spec-unit">kts @ 2000rpm</span></div></div>
+      <div class="spec-card"><div class="spec-label">Fresh Water</div><div class="spec-value">163<span class="spec-unit">gal total</span></div></div>
+      <div class="spec-card"><div class="spec-label">Holding Tanks</div><div class="spec-value">44<span class="spec-unit">gal total</span></div></div>
+      <div class="spec-card"><div class="spec-label">House Battery</div><div class="spec-value">575<span class="spec-unit">Ah AGM</span></div></div>
+      <div class="spec-card"><div class="spec-label">Inverter</div><div class="spec-value">2,000<span class="spec-unit">W</span></div></div>
+      <div class="spec-card"><div class="spec-label">Alternator</div><div class="spec-value">125<span class="spec-unit">A high-output</span></div></div>
+      <div class="spec-card"><div class="spec-label">Cabins / Heads</div><div class="spec-value">3<span class="spec-unit"> / </span>2</div></div>
+      <div class="spec-card"><div class="spec-label">Berths</div><div class="spec-value">6<span class="spec-unit">+ 2 salon</span></div></div>
+      <div class="spec-card"><div class="spec-label">MMSI</div><div class="spec-value" style="font-size:13px">368425010</div></div>
+      <div class="spec-card"><div class="spec-label">USCG Doc #</div><div class="spec-value" style="font-size:13px">1355687</div></div>
+    </div>
+
+    <div class="emergency-contacts">
+      <div class="emergency-title">🚨 Emergency & Key Contacts</div>
+      <div class="contact-row"><span class="contact-name">San Juan Sailing (base)</span><span class="contact-num">800-677-7245</span></div>
+      <div class="contact-row"><span class="contact-name">Owner — Dennis Buschman</span><span class="contact-num">253-314-6514</span></div>
+      <div class="contact-row"><span class="contact-name">VHF Channel 16</span><span class="contact-num">EMERGENCY</span></div>
+      <div class="contact-row"><span class="contact-name">SJS Base (office hrs)</span><span class="contact-num">VHF Ch 80</span></div>
+    </div>
+
+    <p class="section-title" style="margin-top:8px;">Engine RPM / Speed Reference</p>
+    <div class="checklist-group" style="margin-bottom:16px;">
+      <div style="padding:4px 0;">
+        <div class="check-item" style="cursor:default;border-left:none;">
+          <div style="flex:1;font-family:'DM Mono',monospace;font-size:13px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">
+              <span>RPM</span><span>Speed</span><span>Fuel GPH</span><span>Range (nm)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;color:var(--text);margin-bottom:5px;">
+              <span>1800</span><span>6.3 kts</span><span>0.6</span><span>491</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;color:var(--text);margin-bottom:5px;">
+              <span>2000</span><span>7.0 kts</span><span>0.8</span><span>411</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;color:var(--text);margin-bottom:5px;">
+              <span>2200</span><span>7.7 kts</span><span>1.3</span><span>278</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;color:var(--text);">
+              <span>2400</span><span>8.4 kts</span><span>1.7</span><span>232</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="section-title">WiFi & Connectivity</p>
+    <div class="checklist-group" style="margin-bottom:16px;">
+      <div class="check-item" style="cursor:default;border-left:none;">
+        <div>
+          <div class="check-label">StarLink WiFi Network</div>
+          <div class="check-note">Network: <strong style="color:var(--gold)">Muskrat</strong> · Password: located in NavStation (lift table top) · Inverter must be ON when off shore power</div>
+        </div>
+      </div>
+      <div class="check-item" style="cursor:default;border-left:none;">
+        <div>
+          <div class="check-label">Outboard Lock Combination</div>
+          <div class="check-note" style="color:var(--gold);font-family:'DM Mono',monospace;font-size:14px;">0921</div>
+        </div>
+      </div>
+      <div class="check-item" style="cursor:default;border-left:none;">
+        <div>
+          <div class="check-label">Bluetooth Stereo Name</div>
+          <div class="check-note" style="color:var(--gold);font-family:'DM Mono',monospace;font-size:14px;">ORION FUSION</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AI CHAT PANEL ===== -->
+  <div class="panel" id="panel-chat">
+    <div class="chat-container">
+      <div class="chat-header">
+        <div class="ai-dot"></div>
+        <span class="chat-title">Ask Orion AI</span>
+        <span class="chat-subtitle">Powered by Orion's owner's notes</span>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="message ai">
+          <div class="message-avatar">⛵</div>
+          <div class="message-bubble">
+            Welcome aboard! I'm your AI assistant for <strong>Orion</strong>, the 2023 Jeanneau Sun Odyssey 490. I have full knowledge of the owner's notes and can answer questions about how to operate any system on board.<br><br>What would you like to know?
+          </div>
+        </div>
+      </div>
+      <div class="quick-questions" id="quick-questions">
+        <button class="quick-q" onclick="askQuick(this)">How do I start the engine?</button>
+        <button class="quick-q" onclick="askQuick(this)">Bow thruster steps?</button>
+        <button class="quick-q" onclick="askQuick(this)">How do I drop anchor?</button>
+        <button class="quick-q" onclick="askQuick(this)">How to use the BBQ?</button>
+        <button class="quick-q" onclick="askQuick(this)">Orca whale rules?</button>
+        <button class="quick-q" onclick="askQuick(this)">What if engine overheats?</button>
+        <button class="quick-q" onclick="askQuick(this)">How to furl the mainsail?</button>
+        <button class="quick-q" onclick="askQuick(this)">Battery management tips?</button>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chat-input" placeholder="Ask anything about Orion…" onkeydown="handleKey(event)" rows="1"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== CHECKLIST DATA ====================
+const checklists = {
+  pre: [
+    {
+      title: "Engine & Systems", icon: "⚙️",
+      items: [
+        { label: "Check engine oil level", note: "Normal for diesel – oil will look black", safety: false },
+        { label: "Check engine coolant level", note: "Look at expansion tank – between min/max lines. Do NOT fill – coolant expands when hot.", safety: true },
+        { label: "Check serpentine belt tension", note: "Reach under cover – no more than ½\" deflection", safety: false },
+        { label: "Visually check sea strainer for weed", note: "Aft port corner of engine room – use flashlight", safety: true },
+        { label: "Confirm Engine Start Battery switch ON", note: "Located in port aft cabin", safety: false },
+        { label: "Confirm Black Negative Ground switch ON", note: "Located in port aft cabin", safety: false },
+        { label: "Check fuel level on Navicolor display", note: "25% gauge = actually getting low due to tank taper. Keep Webasto fuel above 1/3 tank.", safety: false },
+        { label: "Start engine – verify water from exhaust", note: "Water should flow from aft port side hull within moments of starting", safety: true },
+        { label: "Warm up engine ~5 minutes before shifting into gear", note: "", safety: false },
+      ]
+    },
+    {
+      title: "Safety Equipment", icon: "🛟",
+      items: [
+        { label: "Locate 4 fire extinguishers (ABC-rated)", note: "Aft salon drawer · Stbd cabin locker · Port cabin locker · Fwd cabin locker", safety: true },
+        { label: "Confirm fire blanket under stove (red case)", note: "", safety: true },
+        { label: "Life-Sling on starboard stern rail ✓", note: "", safety: true },
+        { label: "Orange Type IV throwable accessible", note: "", safety: true },
+        { label: "Flares & emergency strobe under nav seat", note: "Airhorn also at aft cockpit table", safety: true },
+        { label: "VHF Radio on Channel 16", note: "Nav station radio + cockpit remote mic synced", safety: true },
+        { label: "Bilge pump set to ON/FLOAT mode (red backlight)", note: "Confirm red backlight on bilge pump icon on 12V panel", safety: true },
+        { label: "Portable VHF charged and clipped at nav station", note: "", safety: false },
+      ]
+    },
+    {
+      title: "Navigation & Electronics", icon: "🧭",
+      items: [
+        { label: "Turn on instruments (Electronics button on main panel)", note: "", safety: false },
+        { label: "Start Starboard chartplotter first, then port", note: "Stbd is master. Always power stbd on first, off first.", safety: false },
+        { label: "Confirm AIS targets showing on chartplotter", note: "Settings > AIS Settings > Show Targets ON", safety: false },
+        { label: "Check tide & current stations on chartplotter", note: "", safety: false },
+        { label: "Check VHF weather channel (1,2,3,4, or 8)", note: "Listen for 'Northern Inland Waters' forecast", safety: false },
+        { label: "Confirm radar is in STANDBY (not transmitting)", note: "Switching screen does NOT turn off radar", safety: false },
+      ]
+    },
+    {
+      title: "Deck & Rigging", icon: "⛵",
+      items: [
+        { label: "Anchor safety leash unshackled (or securely attached)", note: "Cleat to fwd stbd cleat – safety leash takes load", safety: false },
+        { label: "Windlass circuit breaker ON (port aft berth)", note: "Windlass will not run without engine running", safety: false },
+        { label: "Bow thruster: confirm lowered/deployed ONLY if docking", note: "Power both ON buttons to activate – solid green = ready", safety: false },
+        { label: "Stern platform raised and barrel bolts locked", note: "Bolts MUST be retracted before raising/lowering platform", safety: true },
+        { label: "Dinghy painter NOT under the boat", note: "Bring dinghy close alongside in tight quarters", safety: true },
+        { label: "BBQ swing arm latched and secured", note: "", safety: false },
+        { label: "Fenders stowed (unless leaving dock)", note: "", safety: false },
+        { label: "Cockpit cushions stowed or secured", note: "Sail locker when not in use or raining", safety: false },
+      ]
+    },
+    {
+      title: "Propane & Galley", icon: "🔥",
+      items: [
+        { label: "Propane solenoid switch OFF (down position, no green light)", note: "Turn on only when actively using stove or BBQ", safety: true },
+        { label: "Propane tank valve closed at tank", note: "Located in aft port cockpit seat locker", safety: true },
+        { label: "Yellow T-valve inside propane locker – UP (closed, vertical)", note: "", safety: true },
+        { label: "Fresh water pump ON (if needed)", note: "Turn OFF when motoring or sailing to prevent burning pump if tank runs dry", safety: false },
+      ]
+    },
+    {
+      title: "Comfort & House Systems", icon: "🏠",
+      items: [
+        { label: "Fridge & Freezer on and at temp", note: "Fridge: 40–36°F · Freezer: do NOT set below 32°F", safety: false },
+        { label: "Inverter OFF unless 110V is needed", note: "Inverter = large amp draw – use on demand only", safety: false },
+        { label: "Confirm Webasto exhaust port clear of fenders", note: "Stbd stern quarter – fenders will melt on this exhaust", safety: true },
+      ]
+    }
+  ],
+
+  post: [
+    {
+      title: "Engine Shutdown", icon: "⚙️",
+      items: [
+        { label: "Power down bow thruster BEFORE engine", note: "If you forget, restart engine and it will reset to closed", safety: false },
+        { label: "Engine at idle (800 RPM), gear in neutral", note: "", safety: false },
+        { label: "Hold Start/Stop button ~2 seconds to shut down", note: "Wait for RPM to read zero, then press On/Off", safety: false },
+        { label: "Turn engine start battery switch to appropriate position", note: "", safety: false },
+      ]
+    },
+    {
+      title: "Safety & Deck", icon: "🛟",
+      items: [
+        { label: "Windlass circuit breaker OFF", note: "Always switch off after anchoring or docking", safety: true },
+        { label: "Stern platform raised and barrel bolts locked", note: "Raise when leaving boat unattended", safety: true },
+        { label: "BBQ swing arm latched securely", note: "", safety: false },
+        { label: "All fire extinguishers present and accessible", note: "4 total – check all 4 locations", safety: true },
+        { label: "Outboard lock reinstalled (combo: 0921)", note: "If OB was moved to dinghy, return to stern rail mount", safety: false },
+        { label: "Dinghy secured alongside or on davits", note: "Tow line not under boat", safety: false },
+      ]
+    },
+    {
+      title: "Systems Off / Secure", icon: "⚡",
+      items: [
+        { label: "Propane solenoid OFF, tank valve CLOSED", note: "Both the solenoid and the tank valve", safety: true },
+        { label: "Inverter OFF", note: "Prevents battery drain", safety: false },
+        { label: "Radar in STANDBY", note: "Transmitting radar draws power and is a hazard", safety: false },
+        { label: "Instruments / chartplotters shut down properly", note: "Use power button on unit – NOT the breaker", safety: false },
+        { label: "VHF Radio off", note: "", safety: false },
+        { label: "Fresh water pump OFF", note: "", safety: false },
+        { label: "Bilge pump confirmed in ON/FLOAT mode", note: "Red backlight on 12V panel icon", safety: true },
+        { label: "TV powered off completely (hold power button)", note: "Do not leave in picture/art mode – draws amps", safety: false },
+      ]
+    },
+    {
+      title: "Sails & Rigging", icon: "⛵",
+      items: [
+        { label: "Main sail fully furled into mast", note: "Main furling clutch closed, outhaul tensioned", safety: false },
+        { label: "Headsail fully furled, 2–3 wraps of sheet around sail", note: "", safety: false },
+        { label: "Boom topping lift snug and secure", note: "", safety: false },
+        { label: "Boom vang eased and not loaded", note: "", safety: false },
+      ]
+    },
+    {
+      title: "Cleanliness & Courtesy", icon: "✨",
+      items: [
+        { label: "BBQ cleaned after last use", note: "", safety: false },
+        { label: "Anchor & chain washed down when retrieved", note: "Use bucket from aft port locker", safety: false },
+        { label: "Heads checked – no toilet paper in toilets", note: "Paper in wastebasket only", safety: false },
+        { label: "Holding tanks emptied or noted for base", note: "Pump out if in US waters", safety: false },
+        { label: "Cockpit cushions stowed in fwd sail locker", note: "Snap seatback snaps, close white plastic clips", safety: false },
+        { label: "Galley items restocked as used", note: "", safety: false },
+        { label: "Fwd salon floorboard properly seated", note: "Lift inward before setting down to avoid scratching galley cabinetry", safety: false },
+      ]
+    }
+  ],
+
+  anchor: [
+    {
+      title: "Pre-Anchoring Checks", icon: "📋",
+      items: [
+        { label: "Engine running", note: "Windlass will not operate without engine on", safety: true },
+        { label: "Windlass circuit breaker ON (port aft berth)", note: "", safety: false },
+        { label: "Scout the anchorage – note depth, swinging room, other vessels", note: "Scope formula: (depth + expected tide rise + 6') × 4 = chain to deploy", safety: false },
+        { label: "Calculate scope – aim for 4:1 minimum, 7:1 if winds >25 kts", note: "Primary chain marked every 25', double marks at 100' and 200'", safety: false },
+        { label: "Turn on LED anchor light before nightfall", note: "", safety: true },
+      ]
+    },
+    {
+      title: "Lowering the Anchor", icon: "⬇️",
+      items: [
+        { label: "Unshackle the anchor safety leash (black leash)", note: "", safety: false },
+        { label: "Use hand dongle at anchor locker for initial lowering", note: "Use impulse presses to control swing – plumb bow = damage risk if using cockpit remote near bow", safety: true },
+        { label: "Lower past plumb bow before switching to cockpit remote", note: "Never use hand dongle and cockpit remote simultaneously", safety: true },
+        { label: "Pay out desired chain via cockpit remote", note: "Stow hand dongle in cradle when using cockpit remote", safety: false },
+        { label: "Attach snubber to chain, cleat to forward stbd cleat", note: "Run out chain until drum is slack – DO NOT leave load on windlass drum", safety: true },
+        { label: "Set anchor: reverse at ~1200 RPM, 1–2 min, check bearings", note: "Do NOT go above 1500 RPM when setting anchor", safety: false },
+        { label: "Watch bearings for 30 minutes to confirm set", note: "", safety: false },
+      ]
+    },
+    {
+      title: "Raising the Anchor", icon: "⬆️",
+      items: [
+        { label: "Engine running, windlass breaker confirmed ON", note: "", safety: false },
+        { label: "Take in chain to retrieve snubber", note: "", safety: false },
+        { label: "Use cockpit remote – stop at 10' remaining", note: "Push chain pile forward with boat hook every 20-30 feet", safety: false },
+        { label: "Switch to hand dongle for final approach", note: "Ensure shank is coming up correctly – use boat hook to rotate if needed", safety: false },
+        { label: "Bring anchor to cradled position with impulse presses", note: "Watch for swing into bow", safety: true },
+        { label: "Hook safety leash onto shank, cleat to fwd stbd cleat", note: "", safety: false },
+        { label: "Release tension from windlass drum", note: "Safety leash should take the load", safety: false },
+        { label: "SWITCH WINDLASS BREAKER OFF", note: "", safety: true },
+        { label: "Wash anchor and chain as retrieved", note: "Bucket in aft port cockpit locker", safety: false },
+      ]
+    }
+  ],
+
+  emergency: [
+    {
+      title: "🔥 Fire", icon: "🔥",
+      items: [
+        { label: "Stove fire: Turn off propane solenoid switch (right of stove)", note: "Then use fire blanket (red case under stove) or extinguisher", safety: true },
+        { label: "Engine room fire: DO NOT open staircase or aft cabin door", note: "Access via round black plug in aft stbd cabin – shoot extinguisher through hole", safety: true },
+        { label: "4 fire extinguishers: aft salon drawer · stbd cabin · port cabin · fwd cabin", note: "", safety: true },
+      ]
+    },
+    {
+      title: "🌊 Crew Overboard", icon: "🌊",
+      items: [
+        { label: "Throw orange Type IV throwable (with or without strobe)", note: "", safety: true },
+        { label: "Hit MOB button on chartplotter immediately", note: "", safety: true },
+        { label: "Life-Sling on stbd stern rail – use to get person to lowered tailgate", note: "", safety: true },
+        { label: "Assign spotter to never take eyes off person in water", note: "", safety: true },
+      ]
+    },
+    {
+      title: "⛰️ Grounding / Log Strike", icon: "⛰️",
+      items: [
+        { label: "Check bilge for leaks – look at sump pocket", note: "", safety: true },
+        { label: "Check bilge for cracks at keel stringers and keel bolts", note: "", safety: true },
+        { label: "Check rudder posts (2) for damage", note: "", safety: true },
+        { label: "Call San Juan Sailing: 800-677-7245", note: "Report ALL groundings regardless of severity", safety: true },
+        { label: "Proceed to nearest harbor for professional diver inspection", note: "", safety: true },
+        { label: "Auto bilge pump: confirm ON/FLOAT mode (red backlight)", note: "Manual bilge pump: aft port cockpit corner, under access plate", safety: true },
+      ]
+    },
+    {
+      title: "🚢 Steering Failure", icon: "🚢",
+      items: [
+        { label: "First: press STANDBY on autopilot controller", note: "Most common cause is accidental autopilot activation – wheel will feel locked", safety: true },
+        { label: "If STANDBY doesn't work: use autopilot to steer to safe harbor", note: "Autopilot drives port rudder directly", safety: true },
+        { label: "Emergency tiller: port cockpit lazarette", note: "Fits on either rudder post via 'Jeffa' caps in helm floor (remove with winch handle)", safety: true },
+        { label: "NEVER use emergency tiller with autopilot engaged", note: "Autopilot must be in STANDBY when using emergency tiller", safety: true },
+        { label: "Reduce sail/speed when using emergency tiller", note: "Tiller is small – rudders are large and load increases at speed", safety: true },
+      ]
+    },
+    {
+      title: "🌡️ Engine Overheat", icon: "🌡️",
+      items: [
+        { label: "Listen for exhaust temp alarm + red LED aft of Yanmar panel", note: "", safety: true },
+        { label: "Shut down engine when safe to do so", note: "", safety: true },
+        { label: "Check intake through-hull is open (not closed, no obstruction)", note: "Check for plastic bag over intake", safety: true },
+        { label: "Check sea strainer for debris (aft port engine compartment)", note: "Use strap wrench under nav table seat to open", safety: true },
+        { label: "If issue persists, call San Juan Sailing: 800-677-7245", note: "", safety: true },
+      ]
+    },
+    {
+      title: "🌊 Flooding / Leak", icon: "💧",
+      items: [
+        { label: "Confirm bilge pump in auto mode – listen for it running", note: "", safety: true },
+        { label: "Use manual bilge pump if needed (aft port cockpit corner)", note: "Insert handle under access plate, inboard side", safety: true },
+        { label: "Locate source: through-hulls (wood plugs zip-tied above each) · fresh water · engine exhaust cooling", note: "Rubber mallet under nav station seat", safety: true },
+        { label: "To access bilge: remove fwd galley floorboard first, then lift salon floorboard inward to avoid scratching galley cabinetry", note: "", safety: false },
+      ]
+    }
+  ]
+};
+
+// State
+let currentChecklist = 'pre';
+let checkState = {};
+
+function getStateKey(list, groupIdx, itemIdx) {
+  return `${list}_${groupIdx}_${itemIdx}`;
+}
+
+function renderChecklist(listKey) {
+  const groups = checklists[listKey];
+  let totalItems = 0, checkedItems = 0;
+
+  let html = '';
+  groups.forEach((group, gi) => {
+    const groupChecked = group.items.filter((_, ii) => checkState[getStateKey(listKey, gi, ii)]).length;
+    totalItems += group.items.length;
+    checkedItems += groupChecked;
+    const pct = group.items.length ? Math.round((groupChecked / group.items.length) * 100) : 0;
+
+    html += `<div class="checklist-group">
+      <div class="group-header" onclick="toggleGroup(this)">
+        <span class="group-title">${group.icon} ${group.title}</span>
+        <div class="group-progress">
+          <span class="progress-text">${groupChecked}/${group.items.length}</span>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="checklist-items">`;
+
+    group.items.forEach((item, ii) => {
+      const key = getStateKey(listKey, gi, ii);
+      const checked = !!checkState[key];
+      html += `<div class="check-item ${checked ? 'checked' : ''} ${item.safety ? 'safety-item' : ''}" onclick="toggleItem('${key}', ${gi}, ${ii})">
+        <div class="check-box"><span class="check-icon">✓</span></div>
+        <div>
+          <div class="check-label">${item.label}${item.safety ? '<span class="safety-tag">⚠ SAFETY</span>' : ''}</div>
+          ${item.note ? `<div class="check-note">${item.note}</div>` : ''}
+        </div>
+      </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  document.getElementById('checklist-content').innerHTML = html;
+
+  const pct = totalItems ? Math.round((checkedItems / totalItems) * 100) : 0;
+  document.getElementById('overall-progress').textContent = `${checkedItems} / ${totalItems} complete (${pct}%)`;
+
+  const banner = document.getElementById('completion-banner');
+  if (checkedItems === totalItems && totalItems > 0) {
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+function toggleItem(key, gi, ii) {
+  checkState[key] = !checkState[key];
+  renderChecklist(currentChecklist);
+}
+
+function toggleGroup(header) {
+  header.classList.toggle('collapsed');
+  const items = header.nextElementSibling;
+  items.style.display = header.classList.contains('collapsed') ? 'none' : 'block';
+}
+
+function selectChecklist(btn, key) {
+  document.querySelectorAll('#panel-checklist .cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentChecklist = key;
+  renderChecklist(key);
+}
+
+function resetChecklist() {
+  const groups = checklists[currentChecklist];
+  groups.forEach((g, gi) => g.items.forEach((_, ii) => {
+    delete checkState[getStateKey(currentChecklist, gi, ii)];
+  }));
+  renderChecklist(currentChecklist);
+}
+
+function checkAll() {
+  const groups = checklists[currentChecklist];
+  groups.forEach((g, gi) => g.items.forEach((_, ii) => {
+    checkState[getStateKey(currentChecklist, gi, ii)] = true;
+  }));
+  renderChecklist(currentChecklist);
+}
+
+// ==================== NOTES DATA ====================
+const notes = [
+  {
+    title: "Fire Safety",
+    tag: "safety", tagLabel: "Safety", tagClass: "tag-safety",
+    icon: "🔥",
+    body: `<strong>Fire Extinguishers (4 ABC-rated):</strong>
+<ul><li>Under aft salon seating (drawer)</li><li>Starboard cabin locker, aft wall</li><li>Port cabin locker, aft wall</li><li>Forward cabin locker, forward wall</li></ul>
+<strong>Fire Blanket:</strong> Under stove, door folds down to right. Red case labeled "Fire Blanket."
+<div class="danger-box">⚠ Engine room fire: DO NOT open staircase or aft cabin door — this feeds oxygen. Use fire extinguisher through the round black plug in the aft stbd cabin wall shared with engine room.</div>
+<strong>Stove fire:</strong> Turn off propane solenoid (right of stove) immediately.
+<strong>Prevention:</strong> Solenoid OFF when not using stove. Propane tank valve OFF when not in use. No open flames below, cockpit, or on deck.`
+  },
+  {
+    title: "Crew Overboard (MOB)",
+    tag: "safety", tagLabel: "Safety", tagClass: "tag-safety",
+    icon: "🌊",
+    body: `<ol style="margin-left:16px;margin-bottom:8px;"><li>Throw orange Type IV throwable (with or without strobe)</li><li>Hit <strong>MOB button</strong> on chartplotter</li><li>Assign dedicated spotter — eyes never leave the person</li><li>Retrieve using Life-Sling (stbd stern rail) to tailgate in down position</li></ol>
+<div class="tip-box">💡 The Life-Sling is the ideal tool to get the person to the lowered swim platform tailgate.</div>`
+  },
+  {
+    title: "Grounding & Leaks",
+    tag: "safety", tagLabel: "Safety", tagClass: "tag-safety",
+    icon: "⛰️",
+    body: `<strong>On grounding or log strike:</strong> Check bilge sump for filling water. Check keel stringers, keel bolts, and both rudder posts. Call <strong>San Juan Sailing: 800-677-7245</strong>. Proceed to nearest harbor for diver inspection.
+<div class="warn-box">Report ALL groundings — even minor ones. SJS logs all incidents.</div>
+<strong>Leak sources:</strong> Through-hulls (wood plugs zip-tied above each, rubber mallet under nav seat) · fresh water system · engine raw water cooling.
+<strong>To access bilge:</strong> Remove forward galley floorboard first, then lift salon floorboard inward (to avoid scratching galley cabinetry). Salon floorboard must lift inward before coming up.`
+  },
+  {
+    title: "Steering Failure",
+    tag: "safety", tagLabel: "Safety", tagClass: "tag-safety",
+    icon: "🚢",
+    body: `<strong>Most common cause:</strong> Accidental autopilot activation (wheel feels locked). Solution: Press <strong>STANDBY</strong> on autopilot controller.
+<strong>If more serious:</strong>
+<ul><li><strong>Autopilot</strong> can drive the boat — use until you reach safe harbor</li><li><strong>Emergency Tiller</strong> in port cockpit lazarette — fits on either rudder post via "Jeffa" caps in helm floor (remove with winch handle, be careful of black aluminum caps)</li></ul>
+<div class="danger-box">⚠ NEVER use emergency tiller with autopilot engaged. Autopilot must be in STANDBY. Reduce sail/power with tiller — rudders are large and tiller is small.</div>`
+  },
+  {
+    title: "Orca Whale Regulations",
+    tag: "nav", tagLabel: "Navigation", tagClass: "tag-nav",
+    icon: "🐋",
+    body: `<strong>Washington State (effective Jan 1, 2025):</strong>
+<ul><li>Do not approach within <strong>1,000 yards</strong> of a southern resident orca</li><li>If inadvertently within 1,000 yards: reduce to <strong>&lt;7 knots</strong>, exit directly</li><li>If inadvertently within <strong>400 yards</strong>: disengage transmission, wait for orca to move</li></ul>
+<div class="warn-box">⚠ Assume ANY orca you see is a southern resident — you cannot distinguish them at distance.</div>
+<strong>British Columbia:</strong> Exclusion zones exist (shown as dashed lines on chartplotter). One zone is west of Bedwell Harbour — avoid on passage in/out.`
+  },
+  {
+    title: "VHF Radio & Weather",
+    tag: "nav", tagLabel: "Navigation", tagClass: "tag-nav",
+    icon: "📡",
+    body: `<strong>Channels to monitor:</strong> Channel <strong>16</strong> (emergency & initial contact). After contact, move to 68, 69, 72, 74, or 78.
+<strong>Weather:</strong> Channels WX 1–4, or WX 8 (best reception varies in San Juan/Gulf Islands). Listen for "Northern Inland Waters" reports.
+<strong>SJS Base:</strong> Channel 80 (Mon–Sat, 9am–5pm. Closed Sundays).
+<strong>Radios on Orion:</strong> Ray63 nav station · cockpit wireless remote (press/hold power ~2 sec) · portable floating handheld (clipped at nav station, USB rechargeable).
+<div class="tip-box">💡 Main VHF must be ON for cockpit remote to work. When both are on, they sync to the same channel.</div>`
+  },
+  {
+    title: "Chartplotter & Radar",
+    tag: "nav", tagLabel: "Navigation", tagClass: "tag-nav",
+    icon: "🗺️",
+    body: `<strong>Always start starboard chartplotter first</strong> (it's the master). Turn stbd off first too. They share data files in the stbd holder — no need to access this.
+<strong>If chartplotter freezes:</strong> Turn off and reboot.
+<div class="warn-box">⚠ Radar draws power when transmitting. Switching screen does NOT turn it off. Always return to Settings > Targets > Radar Settings to set to STANDBY when done.</div>
+<strong>AIS:</strong> Set AIS Show Targets ON. Remember — AIS is not a replacement for radar; not all vessels have AIS.
+<strong>Night/Fog:</strong> SJS contracts do not permit night or restricted visibility sailing.`
+  },
+  {
+    title: "Anchors & Windlass",
+    tag: "nav", tagLabel: "Navigation", tagClass: "tag-nav",
+    icon: "⚓",
+    body: `<strong>Primary anchor:</strong> 44-lb Delta, 300' of 5/16" HT chain (marked every 25', double marks at 100' and 200').
+<strong>Secondary anchor:</strong> 21-lb Fortress in port aft cockpit locker (50' chain + 150' rode). Secondary must be raised by hand — windlass gypsy is incompatible.
+<strong>Scope:</strong> 4:1 minimum · 7:1 if winds >25 kts. Formula: (depth + tide rise + 6') × 4.
+<div class="danger-box">⚠ Never lower primary anchor from cockpit remote near the bow — plumb bow risk. Use hand dongle with impulses until anchor is in water and clear.</div>
+<strong>After setting:</strong> Attach snubber to chain and cleat (NOT windlass). Run out chain until windlass drum is slack. DO NOT leave load on windlass drum. Set anchor at ~1200 RPM reverse (max 1500).
+<strong>Switch windlass breaker OFF after use.</strong>
+<strong>Stern ties:</strong> 500' of floating line on spool in aft port cockpit locker for deep anchorages (Desolation Sound, etc).`
+  },
+  {
+    title: "Engine Starting & Stopping",
+    tag: "systems", tagLabel: "Systems", tagClass: "tag-systems",
+    icon: "⚙️",
+    body: `<strong>Daily checks before starting:</strong> Oil, coolant (expansion tank, don't fill), serpentine belt (½" max deflection), sea strainer (aft port engine room – check for weed).
+<strong>Starting sequence:</strong>
+<ol style="margin-left:16px;margin-bottom:8px;"><li>Engine start battery switch ON (port aft cabin)</li><li>Gear in neutral (vertical lock – red button can push in only in N)</li><li>Quick press of Power button (lower left of engine panel)</li><li>Alarm sounds – press MUTE while starting</li><li>After panel boots (~3-4 sec), press Start/Stop</li><li>Verify water from exhaust (aft port side)</li><li>Warm up ~5 minutes before shifting into gear</li></ol>
+<div class="warn-box">If engine fails or shows "CATCOM" error, check that the RED button on engine hasn't been accidentally pressed down — push to up position and retry.</div>
+<strong>Stopping:</strong> Engine at idle (800 RPM), gear in neutral. Hold Start/Stop ~2 seconds. Wait for RPM = zero, then press On/Off.
+<strong>Charging at anchor:</strong> Bring RPM to 1300–1500 to get full 125A alternator output. Look for positive green number on Navicolor amp meter.`
+  },
+  {
+    title: "Bow Thruster",
+    tag: "systems", tagLabel: "Systems", tagClass: "tag-systems",
+    icon: "🔄",
+    body: `<strong>Activation:</strong> Engine must be running first. Press both ON buttons simultaneously. Flashing green = lowering, solid yellow = ready to use.
+<strong>Use in short 5-second bursts.</strong> Continuous use overloads it — shuts down after 5 min (restart from panel). Main breaker is under the fwd cabin forward panel.
+<div class="danger-box">⚠ Power down bow thruster BEFORE turning engine off. If forgotten: restart engine and it will reset to closed/retracted position.</div>
+<div class="tip-box">💡 Thruster times out after ~5 min if unused — plan ahead when approaching dock. Keep engine running while using thruster to maintain battery charge.</div>
+Twin-rudder tip: Orion does not have a "prop kick" in forward like a single-rudder boat. Approach docking a bit livelier and slow down when closer. In reverse she walks to starboard.`
+  },
+  {
+    title: "Battery Management",
+    tag: "systems", tagLabel: "Systems", tagClass: "tag-systems",
+    icon: "🔋",
+    body: `<strong>3 battery banks:</strong> House (575Ah AGM) · Engine start (129Ah) · Bow thruster.
+<strong>Monitor via:</strong> Navicolor display (outboard of chart table) > battery icon > select bank. House bank shows voltage and amp meter.
+<div class="danger-box">⚠ Do not discharge house bank below 50%. Alarm sounds at 11.1V.</div>
+<strong>Typical usage at anchor:</strong> &lt;10 amps = run engine once daily to recharge. &gt;10 amps = run engine twice (morning and evening). Alternator puts out +85A at 1200–1300 RPM.
+<strong>Inverter:</strong> 2000W 12V→110V. Use on demand only — big amp draw. Turn OFF when not using 110V. If pulling large loads, run the engine while inverting.
+<strong>High-amp loads:</strong> Inverter/microwave, Webasto heater, electric winches, TV (lower draw but leave off when not watching).
+<strong>Turn off engine start battery switch</strong> when engine is not running.`
+  },
+  {
+    title: "Propane & Stove",
+    tag: "systems", tagLabel: "Systems", tagClass: "tag-systems",
+    icon: "🔥",
+    body: `<strong>To light stove/oven/BBQ:</strong>
+<ol style="margin-left:16px;margin-bottom:8px;"><li>Open propane valve in aft port cockpit seat locker</li><li>Turn ON propane solenoid in galley (red button, then toggle up)</li><li>Use ignition button, push/turn/hold dial to desired burner</li><li>Thermocouple takes 3–5 seconds to sense flame</li></ol>
+<div class="danger-box">⚠ BBQ solenoid reminder: the BBQ uses the same solenoid as the stove. Do NOT rely on the BBQ controller as the only shutoff. Always close the solenoid switch in the galley AND the propane tank valve when done.</div>
+<div class="warn-box">⚠ Always use BROILER PLATE when using broiler feature — failure to do so can crack the oven glass.</div>
+<strong>Yellow T-valve</strong> in propane locker must be UP (vertical, closed) when not in use. Two aluminum tanks — one in aft port locker, one aft stbd. One tank lasts ~3–5 weeks.`
+  },
+  {
+    title: "Heads & Holding Tanks",
+    tag: "systems", tagLabel: "Systems", tagClass: "tag-systems",
+    icon: "🚿",
+    body: `<strong>Both heads:</strong> Electric fresh water flush (no odor). 22-gallon holding tank each.
+<div class="danger-box">⚠ No toilet paper in the toilets — paper in the wastebasket only. No plumbers at sea!</div>
+<strong>Flush buttons:</strong> Lower left = fresh water only · Lower right = macerator/dry bowl only · Top middle = fresh + macerate (use for solids).
+<strong>Tank level:</strong> Visual inspection behind head hull wall — use bright light (flashlight or phone) held against top of green tank. No level indicator except visual.
+<strong>Emptying:</strong> In Canada: open red T-handle drain valves under sinks (parallel = open, perpendicular = closed). Drains in &lt;1 minute by gravity.
+In US waters: pump out only at designated stations. Fwd deck fitting (port side) + aft deck fitting (stbd side) — black fittings labeled "waste."
+<div class="tip-box">💡 With 4 people, plan to empty every other day. More people or heavy usage = daily.</div>`
+  },
+  {
+    title: "Water System",
+    tag: "systems", tagLabel: "Systems", tagClass: "tag-systems",
+    icon: "💧",
+    body: `<strong>Two tanks:</strong> Tank 1 – 100 gal (under fwd berth) · Tank 2 – 63 gal (under stbd aft cabin). Selection valves on pump board under salon settee (fwd stbd corner).
+<strong>Best practice:</strong> Use Tank 1 (fwd) first — lightens bow for better sailing.
+<div class="warn-box">Turn fresh water pump OFF when motoring or sailing — you won't hear it running and could burn the pump if a tank runs dry. Green light on 12V panel indicates pump is on.</div>
+<strong>Hot water:</strong> Engine heats water via heat exchanger — after motoring, water can be scalding. Water heater also on 110V shore power.
+<strong>Refill deck fills:</strong> Blue = fresh water (stbd helm seat + port deck fwd of mast). Red = diesel (port helm seat). Black = holding tank pumpout (stbd mid-ship + port mid-ship).`
+  },
+  {
+    title: "Unfurling the Mainsail",
+    tag: "sailing", tagLabel: "Sailing", tagClass: "tag-sailing",
+    icon: "⛵",
+    body: `<div class="danger-box">⚠ ALWAYS use winch handles manually when furling/unfurling main — electric winches can damage the furling system.</div>
+<ol style="margin-left:16px;margin-bottom:8px;">
+<li>Head into the wind to take load off sail</li>
+<li>Ease boom vang, ease mainsheet slightly until vang spring reaches top of throw</li>
+<li>Ease boom topping lift so leech takes load when sail deploys</li>
+<li>Open MAIN FURLING clutch (port cabin top) — keep at least one wrap on winch for control</li>
+<li>Pull Outhaul while easing Main Furling line (always keep tension on yellow furling line)</li>
+<li>Do not over-tension outhaul — leave draft in foot of sail</li>
+</ol>
+<div class="warn-box">⚠ Do NOT adjust halyard tension — it has been set for correct furling. Adjusting will make it hard to furl/unfurl.</div>
+<div class="tip-box">💡 Watch the yellow line winding onto the worm gear at base of mast — ensure it tracks correctly.</div>`
+  },
+  {
+    title: "Furling the Mainsail",
+    tag: "sailing", tagLabel: "Sailing", tagClass: "tag-sailing",
+    icon: "🌀",
+    body: `<ol style="margin-left:16px;margin-bottom:8px;">
+<li>Furl headsail first, then start engine and motor head to wind (or slight starboard)</li>
+<li>Ease boom vang for maximum boom rise</li>
+<li>Ease mainsheet to reduce load, let boom rise high</li>
+<li>Put grey boom topping lift on (not wrapped around backstay or shroud)</li>
+<li>Open outhaul clutch, one wrap on winch for control</li>
+<li>Take slack from yellow main furling line, ensure clutch is closed</li>
+<li>Ease outhaul while pulling yellow furling line or use manual winch handle</li>
+<li>Watch clew as it moves along boom toward mast</li>
+<li>Furl until UV-protected forward part of clew is inside mast</li>
+<li>Close MAIN FURLING clutch, tension outhaul and sheets, snug topping lift</li>
+</ol>
+<div class="warn-box">If sail fabric wraps on itself going in: pull down on clew/leech to "spring" the fabric on the way out, then try furling again.</div>`
+  },
+  {
+    title: "Genoa / Headsail",
+    tag: "sailing", tagLabel: "Sailing", tagClass: "tag-sailing",
+    icon: "🔺",
+    body: `120% genoa — three blue dots on sail for reefing reference points.
+<strong>Deploying:</strong> Unlock headsail furling line clutch, keep moderate tension on furling line (port cabin top) while pulling genoa sheets to unfurl. This prevents a "bird nest" on the furling drum.
+<strong>Furling:</strong> Keep similar tension on genoa sheets when furling in — prevents "candy striping" of the furled sail. Put 2–3 wraps of genoa sheet around headsail after sailing.
+<div class="danger-box">⚠ On beam-to-close reach: ensure headsail clew is inboard of the bow pulpit before furling. Clew catching the pulpit can bend or break it and tear the deck.</div>
+<strong>Reefing sequence:</strong> Main first, then headsail. When deploying, reverse: headsail first, then main.`
+  },
+  {
+    title: "Reefing the Sails",
+    tag: "sailing", tagLabel: "Sailing", tagClass: "tag-sailing",
+    icon: "💨",
+    body: `<strong>Both main and headsail have 3 blue dots</strong> as reference reef points.
+<strong>Mainsail reefing (upwind):</strong> Put boom vang on, ease mainsheet slightly. Follow furling procedure but stop at desired reef point.
+<div class="tip-box">💡 Sailing upwind with vang on and sheets eased means you do NOT need to turn into the wind to reef.</div>
+<div class="warn-box">⚠ Never reef furling mainsail when sailing downwind — too much load. Change to close-hauled first, then reef.</div>
+<strong>Boom vang role:</strong> On this boat (no traveler, spectra bridal), the boom vang is key to powering/depowering the main. Vang on + ease mainsheet = depower. Vang on + trim mainsheet = power. Vang must be slack when boom topping lift is on.
+<strong>Critical rule:</strong> Never allow boom to rest against the shrouds. Use vang and mainsheet to keep boom clear of stainless steel shrouds.`
+  },
+  {
+    title: "Tacking & Gybing",
+    tag: "sailing", tagLabel: "Sailing", tagClass: "tag-sailing",
+    icon: "↩️",
+    body: `Orion uses a <strong>German Mainsheet system</strong> — one continuous mainsheet ending at port and stbd primary winches. Load mainsheet to weather primary winch, genoa sheet to leeward primary winch. Leave clutches open with 3–4 wraps on drum.
+<strong>Start of each sailing day:</strong> Make sure mainsheet is balanced (same amount of line on each side).
+<div class="danger-box">⚠ Never run out of line on one side — don't let the stopper go to the clutch.</div>
+<strong>Tacking:</strong> Lock weather mainsheet clutch → take mainsheet off weather winch → load weather genoa sheet (one wrap only) → pull out all slack in lazy genoa sheet → hold leeward genoa sheet → unwind old leeward sheet, pull new leeward sheet through clutch → after tack, wrap new leeward sheet 3–4 times on winch.
+<strong>Controlled gybes only</strong> — always controlled. Never accidental uncontrolled gybes.
+<div class="tip-box">💡 If rope clutch is hard to open, take a bit of line in first to ease cam lock, then open.</div>`
+  },
+  {
+    title: "BBQ & Entertaining",
+    tag: "comfort", tagLabel: "Comfort", tagClass: "tag-comfort",
+    icon: "🍖",
+    body: `<strong>Swing arm location:</strong> Port stern rail. Remove safety line from swing arm, lower tailgate, swing arm 90° perpendicular to transom. Grill from tailgate in the down position.
+<strong>To light:</strong> Use ignitor button at top inner part of gas control. Solenoid must be ON.
+<strong>When done:</strong> Turn off solenoid in galley AND close propane tank valve.
+<div class="danger-box">⚠ LATCH BBQ WHEN NOT IN USE. Do not use the BBQ controller as the only gas shutoff — always use the galley solenoid.</div>
+<div class="tip-box">💡 In bad weather: rotate arm 180° from stowed position to face cockpit (note the grill will be at a slight angle).</div>
+Clean BBQ after every use.
+<strong>Starlink WiFi:</strong> Network name: <strong>Muskrat</strong>. Password in NavStation (lift table top). Inverter must be ON when off shore power.
+<strong>Smart TV:</strong> Inverter must be ON. Hold power button to turn OFF completely (do not leave in art/picture mode). Remote in fwd stbd shelf corner.`
+  },
+  {
+    title: "Dinghy & Outboard",
+    tag: "comfort", tagLabel: "Comfort", tagClass: "tag-comfort",
+    icon: "🚣",
+    body: `<strong>Dinghy:</strong> 10'1" Kachemak aluminum bottom, 2.3hp Honda 4-stroke OB. Holds 5 adults. <strong>Always use towing bridle</strong> — single tow line causes violent swimming. Outboard lock combo: <strong>0921</strong>.
+<strong>Starting outboard:</strong>
+<ol style="margin-left:16px;margin-bottom:8px;"><li>Fuel valve (stbd aft) push aft to open</li><li>Pull out choke (stbd fwd)</li><li>Open air vent on fuel cap (counterclockwise)</li><li>Clip black U-shaped kill clip into red shutoff knob</li><li>Throttle counterclockwise to "start"</li><li>Pull cord (should start within 5 pulls)</li></ol>
+<strong>No transmission</strong> — throttle up to go forward, throttle down to stop. Reverse: swivel OB 180°.
+<div class="warn-box">⚠ Raise outboard and stop engine BEFORE reaching shore. Shut off fuel valve and close air vent after use. Do not cruise with OB on dinghy — wake/gusts can overturn it.</div>
+If engine stalls while motoring to shore: check fuel cap air vent is open.`
+  },
+  {
+    title: "Dodger & Bimini",
+    tag: "comfort", tagLabel: "Comfort", tagClass: "tag-comfort",
+    icon: "☀️",
+    body: `<strong>Dodger glass is Makrolon (acrylic)</strong> — can scratch easily.
+<ul><li>If salt spots appear: flood with fresh water from a pot — do NOT wipe dry salt crystals</li><li>Only use soft rag or shammy if you must wipe</li></ul>
+<strong>Connector panel</strong> zips between dodger and bimini. To reinstall:
+<ol style="margin-left:16px;margin-bottom:8px;"><li>Start at dodger end, zip both sides from centerline outboard</li><li>Do not zip over corner crowns or snap straps yet</li><li>Go to bimini end, start each zipper from centerline</li><li>Gently pull bimini down and forward if zippers won't reach</li><li>Use zippers as leverage to get all 4 zippers fully over corner crowns</li><li>Snap four corner straps</li></ol>`
+  },
+  {
+    title: "Stern Platform (Tailgate)",
+    tag: "comfort", tagLabel: "Comfort", tagClass: "tag-comfort",
+    icon: "🏊",
+    body: `<strong>Controls:</strong> Buttons at aft end of cockpit table, below wind/AP instruments. Arrows indicate direction.
+<div class="danger-box">⚠ TWO BARREL BOLTS on either side must be in retracted (locked back) mode before raising or lowering. If extended when moving, they will bend and damage gelcoat.</div>
+<strong>Also check before operating:</strong>
+<ul><li>Aft stern lifeline gates are not in the way</li><li>Swing-out BBQ and propane hose are clear</li><li>Shore power cord/pigtail adapter is clear</li></ul>
+<strong>Raise platform</strong> when leaving the boat unattended (waves can lift and drop it at anchor).
+<strong>Dinghy boarding:</strong> Lower tailgate for easy boarding. Last person raises it, then boards via blue fender ladder on stanchion gates. When returning: one person up ladder to lower platform.`
+  },
+  {
+    title: "Galley & Refrigeration",
+    tag: "comfort", tagLabel: "Comfort", tagClass: "tag-comfort",
+    icon: "🍳",
+    body: `<strong>Fridge (top load):</strong> Set 40–36°F. Switch on DC panel. Items on top rack may freeze if set too cold. Close lid carefully — hold ring handle, pull pin, lower gently. Never slam Corian lids.
+<strong>Freezer (drawer):</strong> Controlled by "AUX" switch on DC panel. Set above 32°F. Pin-latch on top of drawer for rough weather.
+<strong>Efficiency tip:</strong> Get fridge/freezer down to temp while on shore power or motoring. Cold maintenance uses less battery than cooling from room temp.
+<strong>Microwave (pop-up):</strong> Under fwd outboard galley counter. Lift Corian lid, press down gently then ease up — beeps and rises. Needs inverter ON if not on shore power. High amp draw — run engine while using.
+<strong>Storage:</strong> Underfloor wine cellar for drinks. Stbd aft salon outboard for dry food. Under fwd salon settee inboard. 8 place settings, pots, pans, spices, and condiments onboard. Replace what you use.`
+  }
+];
+
+let currentNoteFilter = 'all';
+let currentNoteSearch = '';
+
+function renderNotes() {
+  let filtered = notes;
+  if (currentNoteFilter !== 'all') filtered = filtered.filter(n => n.tag === currentNoteFilter);
+  if (currentNoteSearch) {
+    const q = currentNoteSearch.toLowerCase();
+    filtered = filtered.filter(n =>
+      n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)
+    );
+  }
+  const el = document.getElementById('notes-content');
+  if (filtered.length === 0) {
+    el.innerHTML = '<div class="no-results">No notes match your search.</div>';
+    return;
+  }
+  el.innerHTML = filtered.map((n, i) => `
+    <div class="note-card">
+      <div class="note-card-header" onclick="toggleNote(this)">
+        <span class="note-card-title">${n.icon} ${n.title} <span class="note-tag ${n.tagClass}">${n.tagLabel}</span></span>
+        <span style="color:var(--muted);font-size:12px;">▾</span>
+      </div>
+      <div class="note-card-body">${n.body}</div>
+    </div>
+  `).join('');
+}
+
+function toggleNote(header) {
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+  header.querySelector('span:last-child').textContent = body.classList.contains('open') ? '▴' : '▾';
+}
+
+function filterNotes(btn, cat) {
+  document.querySelectorAll('#notes-cats .cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentNoteFilter = cat;
+  renderNotes();
+}
+
+function searchNotes(val) {
+  currentNoteSearch = val;
+  renderNotes();
+}
+
+// ==================== TAB NAVIGATION ====================
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ==================== AI CHAT ====================
+const SYSTEM_PROMPT = `You are the AI assistant for Orion, a 2023 Jeanneau Sun Odyssey 490 sailing yacht operated by Champagne Sailing LLC. You have detailed knowledge of Orion's owner's notes and can answer any question about operating the boat.
+
+Key facts about Orion:
+- Engine: Yanmar 4JH80CR. Start: neutral, quick press Power button, mute alarm, press Start/Stop. Check water from exhaust. Warm up 5 min. Stop: idle 800 RPM, neutral, hold Start/Stop 2 sec.
+- Bow thruster: Engine must be on. Press both ON buttons. Flashing green = lowering, solid yellow = ready. 5-second bursts only. Power down BEFORE turning engine off.
+- Anchoring: Windlass needs engine running. Use hand dongle at anchor locker for initial lowering (plumb bow risk). Switch to cockpit remote once anchor is in water. Never use both simultaneously. After setting, attach snubber to chain (NOT windlass drum). Set at ~1200 RPM reverse. Switch windlass breaker OFF after use.
+- Batteries: 575Ah AGM house bank. Don't go below 50%. Monitor on Navicolor. Run engine at 1200-1300 RPM for 85A+ charging. Inverter = big amp draw, use on demand.
+- Propane: Solenoid must be ON for stove and BBQ. Turn solenoid AND tank valve off after use. Yellow T-valve up (closed) when not in use. ALWAYS use broiler plate when broiling.
+- Heads: No TP in toilets (wastebasket only). Electric fresh water flush. 22-gal holding tanks each. Pump out in US waters.
+- Mainsail: In-mast furling. ALWAYS use manual winch handle when furling/unfurling (electric winch can damage system). Head into wind to deploy.
+- Twin rudders: No prop kick in forward. Approach dock livelier, slow when closer. Reverse walks to starboard.
+- Orca rules WA: Stay 1000 yards away. Within 1000 yards: slow to <7 kts. Within 400 yards: disengage transmission.
+- StarLink: Network "Muskrat". Password at NavStation (lift table). Inverter must be ON off shore power.
+- Outboard: Honda 2.3hp, 4-stroke, no water out (air-cooled). Lock combo: 0921. Raise engine before shore. Always use towing bridle.
+- Emergency contacts: San Juan Sailing 800-677-7245. Owner Dennis Buschman 253-314-6514.
+- Fire: 4 extinguishers. Engine room fire: use black plug in stbd cabin wall, do NOT open staircase.
+- MOB: Throw Type IV throwable, hit MOB on chartplotter, Life-Sling on stbd stern rail.
+- Stern platform: Two barrel bolts must be RETRACTED before raising/lowering. Raise when leaving boat.
+
+Be helpful, concise, and practical. Use bullet points for step-by-step procedures. Mention safety warnings when relevant. If asked about something not in these notes, say you don't have that specific detail and suggest checking the full owner's manual or contacting San Juan Sailing.`;
+
+let chatHistory = [];
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  addMessage('user', msg);
+  chatHistory.push({ role: 'user', content: msg });
+
+  const sendBtn = document.getElementById('send-btn');
+  sendBtn.disabled = true;
+
+  // Add typing indicator
+  const typingId = 'typing-' + Date.now();
+  const typingEl = document.createElement('div');
+  typingEl.className = 'message ai';
+  typingEl.id = typingId;
+  typingEl.innerHTML = `<div class="message-avatar">⛵</div><div class="message-bubble"><div class="typing-indicator"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  document.getElementById('chat-messages').appendChild(typingEl);
+  scrollChat();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: chatHistory
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.content?.[0]?.text || 'Sorry, I couldn\'t get a response. Please try again.';
+
+    document.getElementById(typingId)?.remove();
+    addMessage('ai', reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch (e) {
+    document.getElementById(typingId)?.remove();
+    addMessage('ai', 'Connection error. Please check your internet and try again.');
+  }
+
+  sendBtn.disabled = false;
+}
+
+function addMessage(role, text) {
+  const el = document.createElement('div');
+  el.className = `message ${role}`;
+  const formattedText = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+  el.innerHTML = `
+    <div class="message-avatar">${role === 'ai' ? '⛵' : '👤'}</div>
+    <div class="message-bubble">${formattedText}</div>
+  `;
+  document.getElementById('chat-messages').appendChild(el);
+  scrollChat();
+}
+
+function scrollChat() {
+  const el = document.getElementById('chat-messages');
+  el.scrollTop = el.scrollHeight;
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function askQuick(btn) {
+  document.getElementById('chat-input').value = btn.textContent;
+  sendMessage();
+}
+
+// ==================== INIT ====================
+renderChecklist('pre');
+renderNotes();
+</script>
+</body>
+</html>
